@@ -4,16 +4,13 @@ Gallery API routes.
 
 from fastapi import APIRouter, Depends, UploadFile, File, Form
 from typing import Optional
-import os
-import uuid
 
 from app.core.dependencies import get_current_admin
 from app.domain.gallery.models import GalleryItem
 from app.domain.users.models import User
+from app.utils.storage import save_uploaded_file
 
 router = APIRouter(prefix="/gallery", tags=["Gallery"])
-
-UPLOAD_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "frontend", "assets", "uploads")
 
 
 @router.get("")
@@ -43,20 +40,11 @@ async def add_gallery_item(
     image_url = ""
 
     if image and image.filename:
-        # Ensure upload directory exists
-        os.makedirs(UPLOAD_DIR, exist_ok=True)
-
-        # Generate unique filename
-        ext = os.path.splitext(image.filename)[1]
-        filename = f"{uuid.uuid4().hex}{ext}"
-        filepath = os.path.join(UPLOAD_DIR, filename)
-
-        # Save file
-        content = await image.read()
-        with open(filepath, "wb") as f:
-            f.write(content)
-
-        image_url = f"/static/assets/uploads/{filename}"
+        image_url = await save_uploaded_file(
+            image,
+            folder="gallery",
+            local_subdir="uploads",
+        )
 
     item = GalleryItem(
         title_en=title_en,

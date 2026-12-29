@@ -70,6 +70,12 @@ class Settings(BaseSettings):
     ALLOWED_ORIGINS: str = "*"
     ENABLE_DOCS: bool = False
 
+    # Cloudinary persistent media storage (optional; falls back to local disk when unset)
+    CLOUDINARY_URL: Optional[str] = None
+    CLOUDINARY_CLOUD_NAME: Optional[str] = None
+    CLOUDINARY_API_KEY: Optional[str] = None
+    CLOUDINARY_API_SECRET: Optional[str] = None
+
     model_config = {
         "env_file": ".env",
         "env_file_encoding": "utf-8",

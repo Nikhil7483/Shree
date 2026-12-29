@@ -39,7 +39,7 @@ async def init_db():
 
     client = AsyncIOMotorClient(
         mongo_url,
-        serverSelectionTimeoutMS=3000,
+        serverSelectionTimeoutMS=5000,
     )
 
     await client.admin.command("ping")

@@ -50,10 +50,10 @@ from app.domain.temple.models import (
     SpecialNotice,
     AuditLogEntry,
 )
-import os
-import shutil
 from datetime import datetime
-from fastapi import File, UploadFile, HTTPException
+from fastapi import File, UploadFile
+
+from app.utils.storage import save_uploaded_file
 
 
 @router.get("/official-info")
@@ -137,18 +137,13 @@ async def upload_official_document(
         info = OfficialTempleInfo()
         await info.insert()
 
-    # Determine destination directory in frontend/assets/documents
-    base_dir = os.path.join(os.path.dirname(__file__), "..", "..", "..", "frontend", "assets", "documents")
-    os.makedirs(base_dir, exist_ok=True)
-
-    filename = file.filename
-    clean_filename = f"upload_{int(datetime.utcnow().timestamp())}_{filename}"
-    file_path = os.path.join(base_dir, clean_filename)
-
-    with open(file_path, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-
-    relative_url = f"/static/assets/documents/{clean_filename}"
+    filename = file.filename or "document"
+    relative_url = await save_uploaded_file(
+        file,
+        folder="documents",
+        local_subdir="documents",
+        filename_prefix=f"upload_{int(datetime.utcnow().timestamp())}_",
+    )
 
     if doc_type == "pdf" or filename.lower().endswith(".pdf"):
         info.document_pdf_url = relative_url

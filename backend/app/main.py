@@ -10,6 +10,7 @@ registers all API routers, and serves the static frontend.
 import os
 import asyncio
 from contextlib import asynccontextmanager
+from typing import Optional
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -42,30 +43,65 @@ def get_page_path(*path_parts: str) -> str:
     return os.path.join(FRONTEND_DIR, *path_parts)
 
 
+_db_initialized_loop_id: Optional[int] = None
+_db_init_lock: Optional[asyncio.Lock] = None
+_db_init_lock_loop_id: Optional[int] = None
+
+
+def _get_db_lock() -> asyncio.Lock:
+    """Return an asyncio.Lock bound to the currently running event loop."""
+    global _db_init_lock, _db_init_lock_loop_id
+    loop_id = id(asyncio.get_running_loop())
+    if _db_init_lock is None or _db_init_lock_loop_id != loop_id:
+        _db_init_lock = asyncio.Lock()
+        _db_init_lock_loop_id = loop_id
+    return _db_init_lock
+
+
+async def ensure_db_initialized(retries: int = 1, retry_delay: float = 1.0) -> bool:
+    """Initialize Beanie/MongoDB once per running event loop, safely handling serverless cold starts."""
+    global _db_initialized_loop_id
+    loop_id = id(asyncio.get_running_loop())
+    if _db_initialized_loop_id == loop_id:
+        return True
+
+    async with _get_db_lock():
+        if _db_initialized_loop_id == loop_id:
+            return True
+        for attempt in range(1, retries + 1):
+            try:
+                print(f"[DB] Initializing database (attempt {attempt})...")
+                await init_db()
+                _db_initialized_loop_id = loop_id
+                print("[DB] Database initialized successfully!")
+                return True
+            except Exception as exc:
+                print(f"[DB] Attempt {attempt} waiting for MongoDB: {exc}")
+                if attempt < retries:
+                    await asyncio.sleep(retry_delay)
+        return False
+
+
 async def init_db_safe():
     """Background task to initialize DB and seed data without blocking web server startup."""
-    for attempt in range(1, 30):
-        try:
-            print(f"[DB] Initializing database (attempt {attempt})...")
-            await init_db()
-            print("[DB] Database initialized successfully!")
-            return
-        except Exception as exc:
-            print(f"[DB] Attempt {attempt} waiting for MongoDB: {exc}. Retrying in 4s...")
-            await asyncio.sleep(4)
-    print("[DB ERROR] Could not connect to MongoDB after retries. Operating in static/offline mode.")
+    ok = await ensure_db_initialized(retries=30, retry_delay=4.0)
+    if not ok:
+        print("[DB ERROR] Could not connect to MongoDB after retries. Operating in static/offline mode.")
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Application lifespan: starts web server immediately and initializes DB in background."""
     print("Starting Shree Shanishwara Swamy Temple Server...")
-    # Launch database initialization in background so healthcheck passes instantly
-    db_task = asyncio.create_task(init_db_safe())
+    db_task = None
+    if not os.getenv("VERCEL"):
+        # Launch database initialization in background so container healthchecks pass instantly
+        db_task = asyncio.create_task(init_db_safe())
     print("Web server ready to accept incoming traffic.")
     yield
     print("Server shutting down...")
-    db_task.cancel()
+    if db_task is not None:
+        db_task.cancel()
 
 
 settings = get_settings()
@@ -99,6 +135,8 @@ app.add_middleware(
 
 @app.middleware("http")
 async def add_security_headers(request: Request, call_next):
+    if request.url.path.startswith("/api"):
+        await ensure_db_initialized(retries=2, retry_delay=1.0)
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-XSS-Protection"] = "1; mode=block"
@@ -136,9 +174,13 @@ async def top_level_youpi_webhook(request: Request):
     from app.domain.donations.router import youpi_webhook
     return await youpi_webhook(request)
 
-# Ensure uploads directory exists
+# Ensure uploads directory exists when filesystem is writable
 uploads_dir = os.path.join(FRONTEND_DIR, "assets", "uploads")
-os.makedirs(uploads_dir, exist_ok=True)
+if not os.path.isdir(uploads_dir):
+    try:
+        os.makedirs(uploads_dir, exist_ok=True)
+    except OSError:
+        pass
 
 # Mount static files (CSS, JS, images, etc.)
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
@@ -149,6 +191,8 @@ app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 @app.get("/health")
 async def health_check():
     """Lightweight healthcheck endpoint for Railway / Cloud load balancers."""
+    if os.getenv("VERCEL"):
+        await ensure_db_initialized(retries=2, retry_delay=1.0)
     db_status = "offline"
     admin_info = None
     try:

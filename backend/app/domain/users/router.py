@@ -4,14 +4,11 @@ Users API routes (admin management + user profile).
 
 from fastapi import APIRouter, Depends, UploadFile, File
 from beanie import PydanticObjectId
-import os
-
 from app.core.dependencies import get_current_user, get_current_admin
 from app.domain.users.models import User
+from app.utils.storage import save_uploaded_file
 
 router = APIRouter(prefix="/users", tags=["Users"])
-
-UPLOAD_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "frontend", "assets", "uploads")
 
 
 @router.get("/profile")
@@ -126,24 +123,12 @@ async def upload_profile_photo(
     current_user: User = Depends(get_current_user),
 ):
     """Upload a profile picture for the current user."""
-    import os
-    import uuid
-    
-    # Ensure upload directory exists
-    os.makedirs(UPLOAD_DIR, exist_ok=True)
-
-    # Generate unique filename
-    ext = os.path.splitext(file.filename)[1]
-    filename = f"avatar_{current_user.id}_{uuid.uuid4().hex}{ext}"
-    filepath = os.path.join(UPLOAD_DIR, filename)
-
-    # Save file
-    content = await file.read()
-    with open(filepath, "wb") as f:
-        f.write(content)
-
-    # Update user model
-    photo_url = f"/static/assets/uploads/{filename}"
+    photo_url = await save_uploaded_file(
+        file,
+        folder="avatars",
+        local_subdir="uploads",
+        filename_prefix=f"avatar_{current_user.id}_",
+    )
     current_user.photo_url = photo_url
     await current_user.save()
 

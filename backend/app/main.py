@@ -11,6 +11,7 @@ import os
 import asyncio
 from contextlib import asynccontextmanager
 from typing import Optional
+from urllib.parse import parse_qsl, urlencode
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -146,6 +147,42 @@ async def add_security_headers(request: Request, call_next):
         response.headers["Pragma"] = "no-cache"
         response.headers["Expires"] = "0"
     return response
+
+
+class VercelPathRestoreMiddleware:
+    """Restore the original request path when Vercel rewrites traffic to /api/index."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope.get("type") == "http":
+            raw_qs = scope.get("query_string", b"").decode("latin-1")
+            params = parse_qsl(raw_qs, keep_blank_values=True)
+            restored_path = None
+            remaining = []
+            for key, value in params:
+                if key == "__path" and restored_path is None:
+                    restored_path = value
+                else:
+                    remaining.append((key, value))
+
+            if restored_path is not None:
+                normalized = "/" + restored_path.lstrip("/")
+                scope = dict(scope)
+                scope["path"] = normalized
+                scope["raw_path"] = normalized.encode("utf-8")
+                scope["query_string"] = urlencode(remaining).encode("latin-1")
+            elif scope.get("path") in ("/api/index", "/api/index.py"):
+                scope = dict(scope)
+                scope["path"] = "/"
+                scope["raw_path"] = b"/"
+
+        await self.app(scope, receive, send)
+
+
+# Registered after CORS and security middleware so it runs outermost before routing.
+app.add_middleware(VercelPathRestoreMiddleware)
 
 
 @app.exception_handler(Exception)

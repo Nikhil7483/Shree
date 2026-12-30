@@ -19,8 +19,8 @@ def test_vercel_json_configuration():
         cfg = json.load(f)
 
     fn_cfg = cfg["functions"]["api/index.py"]
-    assert "backend/app/**" in fn_cfg["includeFiles"]
-    assert "frontend/**" in fn_cfg["includeFiles"]
+    assert isinstance(fn_cfg["includeFiles"], str)
+    assert fn_cfg["includeFiles"] == "{backend/app,frontend}/**"
     assert cfg["rewrites"][0]["source"] == "/(.*)"
     assert cfg["rewrites"][0]["destination"] == "/api/index"
 

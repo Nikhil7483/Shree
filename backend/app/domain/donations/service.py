@@ -17,6 +17,7 @@ from fastapi import HTTPException, status
 from app.core.config import get_settings
 from app.domain.donations.models import Donation
 from app.domain.donations.schemas import DonationCreateRequest, DonationVerifyRequest
+from app.utils.notifications import notify_admin_donation
 
 settings = get_settings()
 
@@ -130,6 +131,7 @@ async def verify_donation_payment(data: DonationVerifyRequest) -> dict:
         donation.razorpay_signature = data.razorpay_signature
         donation.status = "completed"
         await donation.save()
+        await notify_admin_donation(donation, "Razorpay")
 
         return {
             "status": "success",
@@ -142,6 +144,7 @@ async def verify_donation_payment(data: DonationVerifyRequest) -> dict:
         donation.razorpay_payment_id = data.razorpay_payment_id
         donation.status = "completed"
         await donation.save()
+        await notify_admin_donation(donation, "Razorpay (Demo)")
 
         return {
             "status": "success",
@@ -374,6 +377,7 @@ async def verify_cashfree_order(
                 donation.receipt_number = generate_receipt_number()
 
             await donation.save()
+            await notify_admin_donation(donation, "Cashfree")
 
             return {
                 "status": "success",

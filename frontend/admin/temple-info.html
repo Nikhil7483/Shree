@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manage Official Information | Admin Portal</title>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
     <link rel="stylesheet" href="/static/css/style.css">
     <link rel="stylesheet" href="/static/css/components.css">
     <link rel="stylesheet" href="/static/css/admin.css">
@@ -11,15 +12,15 @@
         .admin-section-card {
             background: #FFFFFF;
             border-radius: var(--radius-lg);
-            padding: 2rem;
-            margin-bottom: 2rem;
-            box-shadow: var(--shadow-sm);
+            padding: 1.75rem 2rem;
+            margin-bottom: 1.75rem;
+            box-shadow: var(--shadow-md);
             border: 1px solid var(--border-light);
         }
 
         .admin-section-card h3 {
             color: var(--primary);
-            font-size: 1.25rem;
+            font-size: 1.18rem;
             margin-bottom: 1.25rem;
             display: flex;
             align-items: center;
@@ -34,8 +35,25 @@
             gap: 1.25rem;
         }
 
-        @media (max-width: 768px) {
-            .grid-2col { grid-template-columns: 1fr; }
+        .inline-add-box {
+            background: var(--cream);
+            padding: 1.25rem;
+            border-radius: var(--radius-md);
+            margin-bottom: 1.5rem;
+            border: 1px solid var(--border-medium);
+        }
+
+        .inline-add-row {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .inline-add-row .form-group {
+            margin-bottom: 0;
+            flex: 1;
+            min-width: 220px;
         }
 
         .toggle-switch-wrap {
@@ -43,7 +61,7 @@
             align-items: center;
             gap: 0.75rem;
             margin-top: 1rem;
-            padding: 0.75rem 1rem;
+            padding: 0.85rem 1.1rem;
             background: var(--cream);
             border-radius: var(--radius-md);
             border: 1px solid var(--border-medium);
@@ -54,17 +72,15 @@
             height: 20px;
             accent-color: var(--primary);
             cursor: pointer;
+            flex-shrink: 0;
         }
 
         .modal-overlay {
             display: none;
             position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            background: rgba(0, 0, 0, 0.6);
-            backdrop-filter: blur(4px);
+            inset: 0;
+            background: rgba(5, 46, 32, 0.75);
+            backdrop-filter: blur(6px);
             z-index: 9999;
             align-items: center;
             justify-content: center;
@@ -73,11 +89,12 @@
 
         .modal-box {
             background: #FFFFFF;
-            border-radius: var(--radius-lg);
+            border-radius: var(--radius-xl);
             max-width: 560px;
             width: 100%;
             padding: 2rem;
             box-shadow: var(--shadow-xl);
+            border: 2px solid var(--gold);
             position: relative;
             max-height: 90vh;
             overflow-y: auto;
@@ -104,20 +121,72 @@
             font-size: 1.4rem;
             cursor: pointer;
             color: var(--text-muted);
+            line-height: 1;
+            padding: 0.25rem;
         }
 
         .sticky-action-bar {
             position: sticky;
-            top: 0;
-            z-index: 100;
-            background: rgba(253, 251, 245, 0.95);
-            backdrop-filter: blur(8px);
-            padding: 1rem 0;
+            top: calc(var(--nav-height) + 0.5rem);
+            z-index: 90;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(10px);
+            padding: 1rem 1.5rem;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 1.5rem;
-            border-bottom: 1px solid var(--border-medium);
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.75rem;
+            border: 1px solid var(--border-light);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+        }
+
+        .sticky-action-buttons {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .section-header-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+            border-bottom: 2px solid var(--cream);
+            padding-bottom: 0.75rem;
+        }
+
+        .section-header-row h3 {
+            margin: 0;
+            border: none;
+            padding: 0;
+        }
+
+        .upload-doc-form {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            background: var(--cream);
+            padding: 1.25rem;
+            border-radius: var(--radius-md);
+            border: 1px dashed var(--border-medium);
+        }
+
+        .upload-doc-form .form-group {
+            margin-bottom: 0;
+        }
+
+        @media (max-width: 768px) {
+            .grid-2col { grid-template-columns: 1fr; }
+            .admin-main { padding: 1.25rem 1rem; }
+            .admin-section-card { padding: 1.25rem; }
+            .sticky-action-bar { position: static; padding: 1rem; }
         }
     </style>
 </head>
@@ -134,7 +203,7 @@
                         Manage official registration, committee list, parivara deities, donation notices, and documents
                     </p>
                 </div>
-                <div style="display:flex; gap:0.75rem;">
+                <div class="sticky-action-buttons">
                     <a href="/temple-info" target="_blank" class="btn btn-outline btn-sm">👁️ View Public Page</a>
                     <button type="button" class="btn btn-primary btn-sm" onclick="saveOfficialTempleData(event)">💾 Save All Changes</button>
                 </div>
@@ -268,23 +337,23 @@
                 <div class="admin-section-card">
                     <h3>🛕 Parivara Deities Construction</h3>
                     
-                    <div style="background:var(--cream); padding:1rem; border-radius:var(--radius-md); margin-bottom:1.5rem; border:1px solid var(--border-medium);">
-                        <h4 style="margin-bottom:0.75rem; color:var(--primary); font-size:1rem;">Add New Deity</h4>
-                        <div style="display:flex; gap:0.75rem; flex-wrap:wrap; align-items:flex-end;">
-                            <div style="flex:1; min-width:200px;">
-                                <label class="form-label" style="font-size:0.8rem;">Name (ಕನ್ನಡ)</label>
+                    <div class="inline-add-box">
+                        <h4 style="margin-bottom:0.85rem; color:var(--primary); font-size:1rem;">Add New Deity</h4>
+                        <div class="inline-add-row">
+                            <div class="form-group">
+                                <label class="form-label" style="font-size:0.82rem;">Name (ಕನ್ನಡ)</label>
                                 <input id="new-deity-kn" class="form-input" placeholder="ಶ್ರೀ ನಾಗಪರಿವಾರ ದೇವರ ದೇವಸ್ಥಾನ ನಿರ್ಮಾಣ ಸಂಪೂರ್ಣ" style="font-family:var(--font-kannada);">
                             </div>
-                            <div style="flex:1; min-width:200px;">
-                                <label class="form-label" style="font-size:0.8rem;">Name (English)</label>
+                            <div class="form-group">
+                                <label class="form-label" style="font-size:0.82rem;">Name (English)</label>
                                 <input id="new-deity-en" class="form-input" placeholder="Shree Nagaparivara Devara Temple Construction Completed">
                             </div>
-                            <button type="button" class="btn btn-secondary btn-sm" onclick="addDeity(event)">+ Add Deity</button>
+                            <button type="button" class="btn btn-primary btn-sm" onclick="addDeity(event)">+ Add Deity</button>
                         </div>
                     </div>
 
-                    <div class="admin-table-container">
-                        <table class="admin-table">
+                    <div class="table-wrapper">
+                        <table class="data-table">
                             <thead>
                                 <tr>
                                     <th style="width:60px;">Sl No</th>
@@ -303,13 +372,13 @@
 
                 <!-- 4. Committee Members & Donors Management -->
                 <div class="admin-section-card">
-                    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.25rem;">
-                        <h3 style="margin:0; border:none; padding:0;">👥 Committee Members & Prominent Donors</h3>
+                    <div class="section-header-row">
+                        <h3>👥 Committee Members & Prominent Donors</h3>
                         <button type="button" class="btn btn-primary btn-sm" onclick="openAddMemberModal()">+ Add Member</button>
                     </div>
 
-                    <div class="admin-table-container">
-                        <table class="admin-table">
+                    <div class="table-wrapper">
+                        <table class="data-table">
                             <thead>
                                 <tr>
                                     <th style="width:60px;">Sl No</th>
@@ -342,8 +411,8 @@
                     Upload certified scan images (Page 1 or Page 2) or the complete official PDF document.
                 </p>
 
-                <form onsubmit="uploadOfficialDocumentFile(event)" style="display:flex; gap:1rem; flex-wrap:wrap; align-items:flex-end;">
-                    <div style="min-width:200px;">
+                <form onsubmit="uploadOfficialDocumentFile(event)" class="upload-doc-form">
+                    <div class="form-group" style="min-width:220px; flex:1;">
                         <label class="form-label">Document Type</label>
                         <select id="doc-upload-type" class="form-input">
                             <option value="page1">Page 1 Image (Appeal & Reg)</option>
@@ -351,19 +420,19 @@
                             <option value="pdf">Complete PDF Document</option>
                         </select>
                     </div>
-                    <div style="flex:1; min-width:240px;">
+                    <div class="form-group" style="flex:2; min-width:240px;">
                         <label class="form-label">Select File (.jpg, .png, .pdf)</label>
                         <input type="file" id="doc-upload-file" class="form-input" accept=".jpg,.jpeg,.png,.pdf" required>
                     </div>
-                    <button type="submit" class="btn btn-secondary">📤 Upload Document</button>
+                    <button type="submit" class="btn btn-primary">📤 Upload Document</button>
                 </form>
             </div>
 
             <!-- 7. Audit Logs -->
             <div class="admin-section-card">
                 <h3>📜 Update Audit Logs</h3>
-                <div class="admin-table-container">
-                    <table class="admin-table">
+                <div class="table-wrapper">
+                    <table class="data-table">
                         <thead>
                             <tr>
                                 <th style="width:180px;">Date & Time</th>
@@ -435,8 +504,8 @@
     </div>
 
     <script src="/static/js/i18n.js"></script>
-    <script src="/static/js/app.js?v=2.1"></script>
-    <script src="/static/js/admin.js"></script>
+    <script src="/static/js/app.js?v=2.2"></script>
+    <script src="/static/js/admin.js?v=2.3"></script>
     <script>
         document.addEventListener('DOMContentLoaded', loadAdminOfficialInfo);
     </script>

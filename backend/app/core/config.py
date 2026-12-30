@@ -51,6 +51,16 @@ class Settings(BaseSettings):
         self.CLOUDINARY_CLOUD_NAME = _clean_env_str(self.CLOUDINARY_CLOUD_NAME)
         self.CLOUDINARY_API_KEY = _clean_env_str(self.CLOUDINARY_API_KEY)
         self.CLOUDINARY_API_SECRET = _clean_env_str(self.CLOUDINARY_API_SECRET)
+        self.APP_BASE_URL = _clean_env_str(self.APP_BASE_URL)
+        self.TELEGRAM_BOT_TOKEN = _clean_env_str(self.TELEGRAM_BOT_TOKEN, "TELEGRAM_BOT_TOKEN=")
+        self.TELEGRAM_CHAT_ID = _clean_env_str(self.TELEGRAM_CHAT_ID, "TELEGRAM_CHAT_ID=")
+        self.ADMIN_NOTIFY_EMAIL = _clean_env_str(self.ADMIN_NOTIFY_EMAIL)
+        self.RESEND_API_KEY = _clean_env_str(self.RESEND_API_KEY, "RESEND_API_KEY=")
+        self.EMAIL_FROM = _clean_env_str(self.EMAIL_FROM)
+        self.SMTP_HOST = _clean_env_str(self.SMTP_HOST) or "smtp.gmail.com"
+        self.SMTP_USER = _clean_env_str(self.SMTP_USER)
+        if self.SMTP_PASSWORD is not None:
+            self.SMTP_PASSWORD = self.SMTP_PASSWORD.strip()
         return self
 
     # JWT
@@ -101,6 +111,18 @@ class Settings(BaseSettings):
     CLOUDINARY_CLOUD_NAME: Optional[str] = None
     CLOUDINARY_API_KEY: Optional[str] = None
     CLOUDINARY_API_SECRET: Optional[str] = None
+
+    # Admin Donation Notifications (Telegram Bot + Email via Resend or SMTP)
+    APP_BASE_URL: Optional[str] = None
+    TELEGRAM_BOT_TOKEN: Optional[str] = None
+    TELEGRAM_CHAT_ID: Optional[str] = None
+    ADMIN_NOTIFY_EMAIL: Optional[str] = None
+    RESEND_API_KEY: Optional[str] = None
+    EMAIL_FROM: Optional[str] = None
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: Optional[str] = None
+    SMTP_PASSWORD: Optional[str] = None
 
     model_config = {
         "env_file": ".env",

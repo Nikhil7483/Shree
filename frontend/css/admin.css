@@ -565,8 +565,34 @@
 }
 
 @media (max-width: 768px) {
+    .admin-layout {
+        flex-direction: column;
+    }
     .admin-sidebar {
+        position: static;
+        width: 100%;
+        display: flex;
+        flex-direction: row;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 0.5rem 0.75rem;
+        gap: 0.25rem;
+    }
+    .admin-sidebar .sidebar-header {
         display: none;
+    }
+    .admin-sidebar .nav-item {
+        white-space: nowrap;
+        flex-shrink: 0;
+        padding: 0.55rem 0.85rem;
+        border-left: none;
+        border-bottom: 3px solid transparent;
+        border-radius: var(--radius-sm);
+    }
+    .admin-sidebar .nav-item.active,
+    .admin-sidebar .nav-item:hover {
+        border-left-color: transparent;
+        border-bottom-color: var(--gold);
     }
     .admin-main {
         margin-left: 0;

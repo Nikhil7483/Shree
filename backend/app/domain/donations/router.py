@@ -27,6 +27,7 @@ from app.domain.donations.service import (
     verify_cashfree_signature,
 )
 from app.domain.users.models import User
+from app.utils.notifications import notify_admin_donation
 from app.utils.pdf_receipt import generate_receipt_pdf, generate_donations_report_pdf
 
 settings = get_settings()
@@ -35,6 +36,7 @@ router = APIRouter(prefix="/donate", tags=["Donations"])
 
 @router.post("/submit-utr")
 async def submit_utr(
+    request: Request,
     data: UtrIntimationRequest,
     current_user: Optional[User] = Depends(get_optional_user),
 ):
@@ -63,6 +65,11 @@ async def submit_utr(
         payment_gateway="direct_upi",
     )
     await donation.insert()
+    await notify_admin_donation(
+        donation,
+        "Direct UPI QR",
+        base_url=str(request.base_url).rstrip("/"),
+    )
     return {
         "status": "pending_verification",
         "receipt_number": receipt_number,
@@ -172,6 +179,11 @@ async def cashfree_webhook(request: Request):
             if not donation.receipt_number:
                 donation.receipt_number = generate_receipt_number()
             await donation.save()
+            await notify_admin_donation(
+                donation,
+                "Cashfree Webhook",
+                base_url=str(request.base_url).rstrip("/"),
+            )
             print(f"[Cashfree Webhook] Order {order_id} marked as completed.")
 
     return {"status": "received", "order_id": order_id}
@@ -706,6 +718,11 @@ async def youpi_webhook(request: Request):
             donation.receipt_number = generate_receipt_number()
 
         await donation.save()
+        await notify_admin_donation(
+            donation,
+            "YouPI-PG",
+            base_url=str(request.base_url).rstrip("/"),
+        )
         print(f"[YouPI Webhook] Donation {donation.id} marked COMPLETED. Receipt: {donation.receipt_number}, UTR: {utr}")
 
         return {

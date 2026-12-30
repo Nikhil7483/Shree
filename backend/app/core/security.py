@@ -54,8 +54,9 @@ def create_access_token(
         or timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     )
     to_encode.update({"exp": expire})
+    algorithm = (settings.JWT_ALGORITHM or "HS256").strip() or "HS256"
     return jwt.encode(
-        to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM
+        to_encode, settings.JWT_SECRET_KEY, algorithm=algorithm
     )
 
 
@@ -70,8 +71,9 @@ def decode_access_token(token: str) -> Optional[dict]:
         The decoded payload dict, or None if invalid/expired.
     """
     try:
+        algorithm = (settings.JWT_ALGORITHM or "HS256").strip() or "HS256"
         payload = jwt.decode(
-            token, settings.JWT_SECRET_KEY, algorithms=[settings.JWT_ALGORITHM]
+            token, settings.JWT_SECRET_KEY, algorithms=[algorithm]
         )
         return payload
     except JWTError:

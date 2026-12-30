@@ -4,9 +4,20 @@ Loads environment variables from .env file.
 """
 
 from functools import lru_cache
+import re
 from typing import Optional
 from pydantic import model_validator
 from pydantic_settings import BaseSettings
+
+
+def _clean_env_str(value: Optional[str], prefix: Optional[str] = None) -> Optional[str]:
+    """Strip whitespace, invisible zero-width chars, quotes, and accidental KEY= prefixes."""
+    if value is None:
+        return None
+    cleaned = value.strip().strip("\"'").replace("\u200b", "").replace("\ufeff", "").strip()
+    if prefix and cleaned.startswith(prefix):
+        cleaned = cleaned[len(prefix):].strip().strip("\"'")
+    return cleaned
 
 
 class Settings(BaseSettings):
@@ -20,11 +31,26 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def resolve_mongo_url(self) -> "Settings":
-        """Automatically resolve Railway or Cloud MongoDB variables."""
+        """Automatically resolve and sanitize Railway or Cloud environment variables."""
         if self.MONGO_PRIVATE_URL:
             self.MONGODB_URL = self.MONGO_PRIVATE_URL
         elif self.MONGO_URL:
             self.MONGODB_URL = self.MONGO_URL
+
+        for prefix in ("MONGODB_URL=", "MONGODB_URI="):
+            self.MONGODB_URL = _clean_env_str(self.MONGODB_URL, prefix) or self.MONGODB_URL
+
+        self.DB_NAME = _clean_env_str(self.DB_NAME) or "shree_temple"
+        self.JWT_SECRET_KEY = _clean_env_str(self.JWT_SECRET_KEY, "JWT_SECRET_KEY=") or self.JWT_SECRET_KEY
+        raw_alg = _clean_env_str(self.JWT_ALGORITHM, "JWT_ALGORITHM=") or "HS256"
+        self.JWT_ALGORITHM = re.sub(r"\s+", "", raw_alg) or "HS256"
+        self.ADMIN_EMAIL = _clean_env_str(self.ADMIN_EMAIL) or self.ADMIN_EMAIL
+        self.ADMIN_PASSWORD = (self.ADMIN_PASSWORD or "").strip()
+        self.APP_ENV = (_clean_env_str(self.APP_ENV) or "development").lower()
+        self.CLOUDINARY_URL = _clean_env_str(self.CLOUDINARY_URL, "CLOUDINARY_URL=")
+        self.CLOUDINARY_CLOUD_NAME = _clean_env_str(self.CLOUDINARY_CLOUD_NAME)
+        self.CLOUDINARY_API_KEY = _clean_env_str(self.CLOUDINARY_API_KEY)
+        self.CLOUDINARY_API_SECRET = _clean_env_str(self.CLOUDINARY_API_SECRET)
         return self
 
     # JWT

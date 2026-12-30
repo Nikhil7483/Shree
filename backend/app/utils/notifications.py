@@ -151,10 +151,15 @@ async def send_telegram_alert(
 ) -> bool:
     """Send a Telegram bot message to one or more comma-separated chat IDs."""
     if not cfg.TELEGRAM_BOT_TOKEN or not cfg.TELEGRAM_CHAT_ID:
+        print(
+            "[Notify Telegram] Skipped "
+            f"(has_token={bool(cfg.TELEGRAM_BOT_TOKEN)}, has_chat_id={bool(cfg.TELEGRAM_CHAT_ID)})"
+        )
         return False
 
     chat_ids = [cid.strip() for cid in cfg.TELEGRAM_CHAT_ID.split(",") if cid.strip()]
     if not chat_ids:
+        print("[Notify Telegram] Skipped (empty TELEGRAM_CHAT_ID)")
         return False
 
     api_url = f"https://api.telegram.org/bot{cfg.TELEGRAM_BOT_TOKEN}/sendMessage"
@@ -175,6 +180,8 @@ async def send_telegram_alert(
             if resp.status_code != 200:
                 print(f"[Notify Telegram] Failed ({resp.status_code}) for chat {chat_id}: {resp.text}")
                 all_sent = False
+            else:
+                print(f"[Notify Telegram] Sent to chat {chat_id}")
 
     return all_sent
 
@@ -240,13 +247,16 @@ async def send_email_alert(
         if resp.status_code not in (200, 201):
             print(f"[Notify Email/Resend] Failed ({resp.status_code}): {resp.text}")
             return False
+        print(f"[Notify Email/Resend] Sent to {len(recipients)} recipient(s)")
         return True
 
     if cfg.SMTP_USER and cfg.SMTP_PASSWORD:
         sender_fn = smtp_sender or _send_smtp_sync
         await asyncio.to_thread(sender_fn, cfg, recipients, subject, text_body, html_body)
+        print(f"[Notify Email/SMTP] Sent to {len(recipients)} recipient(s)")
         return True
 
+    print("[Notify Email] Skipped (RESEND_API_KEY or SMTP credentials not configured)")
     return False
 
 
